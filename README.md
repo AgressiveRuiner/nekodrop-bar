@@ -9,9 +9,21 @@ A [nekodrop](https://github.com/zheznanohana/nekodrop) button for the [WinRust](
 - **Awake or asleep.** The cat is bright with open eyes while nekodrop runs, and dimmed with closed eyes when it does not.
 - **Click** opens nekodrop. **Drop files** on the cat to send them. **Right-click** for the menu.
 - **One look.** The colours come from the active WinRust style, custom colours included. *Match the bar's style…* offers nekodrop a theme built from the same palette; nekodrop asks before installing it.
+- **AirDrop for 10 minutes.** Keep AirDrop off in nekodrop and switch it on from the menu only when you need it. It switches itself off again, but not in the middle of a transfer.
 - **Stays out of the way.** It never takes the focus, and slides and hides together with the bar. No WinRust or nekodrop file is changed, and no administrator rights are needed.
 
 This is an unofficial add-on, not affiliated with or endorsed by nekodrop or WinRust. It contains neither of them. Get nekodrop only from its [official releases](https://github.com/zheznanohana/nekodrop/releases): without it, the button opens that page.
+
+## Why "AirDrop for 10 minutes"
+
+In nekodrop's *AirDrop only when sharing* mode, the Wi-Fi card is taken from Windows whenever an iPhone nearby opens AirDrop, whoever it belongs to. In a hotel or an office your Wi-Fi then drops at random. *Wi-Fi and AirDrop together* avoids that, but not every card and network can do it.
+
+- The menu item appears while AirDrop is off in nekodrop and its service is running. Any other mode is your own choice and is left alone.
+- **Wi-Fi may drop during these minutes** and comes back after AirDrop is off, usually within a minute.
+- If the button is closed or crashes meanwhile, AirDrop is switched off when the button quits or starts the next time. *Start with Windows* makes sure of that after a restart.
+- The timer was tested against a stand-in for nekodrop's service, not yet in a full 10-minute session on a real card.
+
+If Wi-Fi does not come back, use nekodrop's own **Start menu → nekodrop - restore Windows Wi-Fi**.
 
 ## Build
 
@@ -25,6 +37,7 @@ cargo build --release
 | Argument | |
 |---|---|
 | `--autostart` / `--autostart off` | Start at sign-in (a Task Scheduler entry of the current user) |
+| `--airdrop` / `--airdrop off` | Start or end the 10 minutes, for a hotkey. The button has to be running |
 | `--theme file.nekotheme` | Write the theme for the active WinRust style to a file |
 | `--offset 8` | Move the button to the left, in pixels at 100 % scale; restart it afterwards |
 | `--quit` | Close the running button |

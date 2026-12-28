@@ -6,6 +6,7 @@ mod bar;
 mod canvas;
 mod menu;
 mod neko;
+mod session;
 mod theme;
 
 use windows::Win32::Foundation::{LPARAM, WPARAM};
@@ -17,6 +18,8 @@ use windows::core::w;
 pub enum Command {
     Open,
     Send,
+    AirDropOn,
+    AirDropOff,
     Theme,
     Autostart,
     Quit,
@@ -26,6 +29,8 @@ pub fn execute(command: Command) {
     match command {
         Command::Open => neko::launch::<&str>([]),
         Command::Send => neko::launch(["--send"]),
+        Command::AirDropOn => session::start(),
+        Command::AirDropOff => session::stop(),
         Command::Theme => {
             let _ = neko::install_theme();
         }
@@ -54,6 +59,15 @@ fn main() {
             let ok = autostart::set(args.get(1).is_none_or(|v| v != "off")).is_ok();
             std::process::exit(i32::from(!ok));
         }
+        // Ending the session is the button's job, so it has to be there.
+        Some("--airdrop") if running.is_some() => {
+            if args.get(1).is_some_and(|v| v == "off") {
+                session::stop_now();
+            } else if !session::begin() {
+                std::process::exit(1);
+            }
+        }
+        Some("--airdrop") => std::process::exit(1),
         Some("--theme") => {
             let path = args.get(1).map_or("winrust.nekotheme", String::as_str);
             let ok = std::fs::write(path, theme::Theme::current().nekotheme()).is_ok();

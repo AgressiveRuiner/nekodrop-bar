@@ -49,6 +49,8 @@ struct Menu {
     dpi: u32,
     theme: Theme,
     current: Option<usize>,
+    /// The current item was picked with the arrow keys, not by a pointer that happens to be there.
+    by_key: bool,
 }
 
 thread_local! {
@@ -120,7 +122,7 @@ pub fn open(owner: HWND, items: Vec<Item>, width: i32, at: POINT, above: i32, dp
         };
         let round = DWMWCP_ROUND;
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const round).cast(), 4);
-        MENU.set(Some(Menu { hwnd, owner, items, width, dpi, theme, current: None }));
+        MENU.set(Some(Menu { hwnd, owner, items, width, dpi, theme, current: None, by_key: false }));
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
         let _ = UpdateWindow(hwnd);
@@ -197,6 +199,7 @@ unsafe extern "system" fn menu_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam
         WM_MOUSEMOVE => {
             with(|m| {
                 let index = row(m);
+                m.by_key &= m.current == index;
                 m.select(index);
             });
             return LRESULT(0);
@@ -211,10 +214,11 @@ unsafe extern "system" fn menu_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam
                 key @ (VK_UP | VK_DOWN) => {
                     with(|m| {
                         let next = step(&m.items, m.current, key == VK_DOWN);
+                        m.by_key = true;
                         m.select(next);
                     });
                 }
-                VK_RETURN | VK_SPACE => choose(with(|m| m.current).flatten()),
+                VK_RETURN | VK_SPACE => choose(with(|m| m.current.filter(|_| m.by_key)).flatten()),
                 _ => {}
             }
             return LRESULT(0);

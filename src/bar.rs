@@ -25,6 +25,7 @@ use windows::core::{PCWSTR, Result, w};
 
 use crate::canvas::{scale, start_gdiplus};
 use crate::menu::{self, Item};
+use crate::session::{self, Session};
 use crate::theme::Theme;
 use crate::{Command, autostart, neko, tr};
 
@@ -48,6 +49,8 @@ struct Face {
     installed: bool,
     running: bool,
     hover: bool,
+    /// AirDrop is switched on for a while.
+    session: bool,
     theme: Theme,
     size: (i32, i32),
     dpi: i32,
@@ -65,6 +68,8 @@ struct Button {
     clock: i32,
     offset: i32,
     moved: Instant,
+    session: Session,
+    session_at: Instant,
 }
 
 thread_local!(static BUTTON_STATE: RefCell<Option<Button>> = const { RefCell::new(None) });
@@ -73,8 +78,12 @@ fn with<R>(f: impl FnOnce(&mut Button) -> R) -> Option<R> {
     BUTTON_STATE.with(|b| b.try_borrow_mut().ok()?.as_mut().map(f))
 }
 
+pub fn data_dir() -> PathBuf {
+    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("nekodrop-bar")
+}
+
 fn offset_file() -> PathBuf {
-    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join(r"nekodrop-bar\offset.txt")
+    data_dir().join("offset.txt")
 }
 
 /// Moves the button to the left by `value` (at 96 DPI), for a bar with an unusual clock.
@@ -156,6 +165,8 @@ pub fn run() -> Result<()> {
             clock: 0,
             offset,
             moved: Instant::now(),
+            session: Session::load(),
+            session_at: Instant::now(),
         }));
         // The bar slides away and back: follow it at once instead of on the next timer step.
         SetWinEventHook(
@@ -168,6 +179,7 @@ pub fn run() -> Result<()> {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        session::stop_now();
     }
     Ok(())
 }
@@ -184,6 +196,11 @@ unsafe extern "system" fn on_move(_: HWINEVENTHOOK, _: u32, hwnd: HWND, object: 
 
 impl Button {
     fn tick(&mut self) {
+        // Also while the bar is hidden: the session has to end on time.
+        if self.session_at.elapsed() >= SLOW {
+            self.session_at = Instant::now();
+            self.session.tick();
+        }
         let shown = self.follow().is_some();
         if !shown && self.at.take().is_some() {
             let _ = unsafe { ShowWindow(self.hwnd, SW_HIDE) };
@@ -219,6 +236,7 @@ impl Button {
             installed: self.installed,
             running: self.running,
             hover: self.hover,
+            session: self.session.minutes_left().is_some(),
             theme: self.theme,
             size: (at.right - at.left, at.bottom - at.top),
             dpi,
@@ -313,7 +331,15 @@ unsafe fn paint(g: *mut GpGraphics, face: &Face) {
     let t = &face.theme;
     let argb = |alpha: u32, c: u32| (alpha << 24) | c;
     // Awake and bright while nekodrop runs, asleep and dimmed otherwise.
-    let ink = argb(255, if face.running || face.hover { t.text } else { t.dim });
+    // The outline takes the accent while AirDrop is on for a while.
+    let ink = if face.session {
+        t.accent
+    } else if face.running || face.hover {
+        t.text
+    } else {
+        t.dim
+    };
+    let ink = argb(255, ink);
     unsafe {
         GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
         GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
@@ -374,6 +400,13 @@ fn open_menu() {
     if face.installed {
         items.push(Item::action(Command::Open, tr("Open nekodrop", "Открыть nekodrop"), false));
         items.push(Item::action(Command::Send, tr("Send files…", "Отправить файлы…"), false));
+        if let Some(left) = with(|b| b.session.minutes_left()).flatten() {
+            let label = tr("Turn AirDrop off · {} min left", "Выключить AirDrop · ещё {} мин");
+            items.push(Item::action(Command::AirDropOff, label.replace("{}", &left.to_string()), true));
+        } else if session::mode().as_deref() == Some("off") {
+            let label = tr("AirDrop for 10 min (no Wi-Fi)", "AirDrop на 10 мин (без Wi-Fi)");
+            items.push(Item::action(Command::AirDropOn, label, false));
+        }
         items.push(Item::action(Command::Theme, tr("Match the bar's style…", "Оформить как панель…"), false));
     } else {
         items.push(Item::Caption(tr("nekodrop is not installed", "nekodrop не установлен").into()));
@@ -435,6 +468,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
             neko::launch(std::iter::once(OsString::from("--send")).chain(files));
         }
         WM_CLOSE => unsafe { PostQuitMessage(0) },
+        // Windows is shutting down: AirDrop must not be on after the restart.
+        WM_ENDSESSION if wparam.0 != 0 => session::stop_now(),
         _ => return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
     }
     LRESULT(0)
@@ -457,8 +492,8 @@ mod tests {
     fn every_state_is_drawn_and_clickable() {
         let size = (25, 35);
         let mut seen: Vec<Vec<u32>> = Vec::new();
-        for (running, hover) in [(true, false), (false, false), (true, true)] {
-            let face = Face { installed: true, running, hover, theme: Theme::current(), size, dpi: 120 };
+        for (running, hover, session) in [(true, false, false), (false, false, false), (true, true, false), (true, false, true)] {
+            let face = Face { installed: true, running, hover, session, theme: Theme::current(), size, dpi: 120 };
             let mut pixels = vec![0u32; (size.0 * size.1) as usize];
             render(&face, &mut pixels);
             // For looking at: raw pixels, 25 × 35.
