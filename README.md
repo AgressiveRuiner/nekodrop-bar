@@ -1,0 +1,51 @@
+# nekodrop-bar
+
+A [nekodrop](https://github.com/zheznanohana/nekodrop) button for the [WinRust](https://github.com/HuhDept/WinRust) taskbar, in the gap between the status icons and the clock, plus a nekodrop theme in the colours of your bar.
+
+![The button on the bar: nekodrop running, not running, and under the pointer](docs/button.png)
+
+*The button drawn over a capture of a real bar ("dock" style, 125 % scale).*
+
+- **Awake or asleep.** The cat is bright with open eyes while nekodrop runs, and dimmed with closed eyes when it does not.
+- **Click** opens nekodrop. **Drop files** on the cat to send them. **Right-click** for the menu.
+- **One look.** The colours come from the active WinRust style, custom colours included. *Match the bar's style…* offers nekodrop a theme built from the same palette; nekodrop asks before installing it.
+- **Stays out of the way.** It never takes the focus, and slides and hides together with the bar. No WinRust or nekodrop file is changed, and no administrator rights are needed.
+
+This is an unofficial add-on, not affiliated with or endorsed by nekodrop or WinRust. It contains neither of them. Get nekodrop only from its [official releases](https://github.com/zheznanohana/nekodrop/releases): without it, the button opens that page.
+
+## Build
+
+Needs Windows 10 or 11, Rust 1.90 or newer and the MSVC build tools.
+
+```powershell
+cargo build --release
+.\target\release\nekodrop-bar.exe
+```
+
+| Argument | |
+|---|---|
+| `--autostart` / `--autostart off` | Start at sign-in (a Task Scheduler entry of the current user) |
+| `--theme file.nekotheme` | Write the theme for the active WinRust style to a file |
+| `--offset 8` | Move the button to the left, in pixels at 100 % scale; restart it afterwards |
+| `--quit` | Close the running button |
+
+[`themes/winrust-dock.nekotheme`](themes/winrust-dock.nekotheme) is the theme for the "dock" style, ready to drop into nekodrop's **Settings → General**.
+
+To remove everything, turn off *Start with Windows* in the menu, choose *Remove from the bar* and delete the exe.
+
+## Limits
+
+- WinRust has no way to add a button, so this is a small window placed right above the bar. It works out the position with WinRust's own rule for the clock width. With a custom clock format or text size, correct it with `--offset`.
+- There is no button on a vertical bar or on a second monitor. The Oxid style and a bar that shows power buttons lay out this area differently and are untested.
+
+## Credits
+
+- **Leveler**, another project of mine (not published yet): the popup menu, the drawing helpers, the WinRust palette reader and the Task Scheduler autostart were taken from it and adapted.
+- **[WinRust](https://github.com/HuhDept/WinRust)** (MIT OR Apache-2.0): the style palettes and the clock layout rule.
+- **[nekodrop](https://github.com/zheznanohana/nekodrop)** by zheznanohana and contributors (GPL-2.0): the app this button opens. No code or artwork of it is used here; the cat is drawn from scratch.
+
+Written with the help of Claude Code.
+
+## License
+
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 3,
+  "id": "winrust-bar",
+  "name": { "en": "WinRust", "zh": "WinRust" },
+  "author": "AgressiveRuiner",
+  "version": "1.0.0",
+  "accent": { "light": "#7C86FF", "dark": "#7C86FF", "lightOn": "#111219", "darkOn": "#111219" },
+  "chrome": { "backdrop": "solid", "corners": "round" },
+  "light": { "colors": { "MicaSolid": "#111219", "Card": "#1E1F26", "CardHover": "#292A30", "DialogSurface": "#1E1F26", "RadarBg": "#181920", "AccentSubtle": "#313451", "Highlight": "#313451", "Text": "#F0F1F6", "Text2": "#B8BBC7", "Text3": "#8A8EA0", "Border": "#2D2E35", "BorderStrong": "#44454C", "Frame": "#2D2E35", "Success": "#4ADE80", "SuccessBg": "#253E34", "Error": "#FF6B7A" } },
+  "dark": { "colors": { "MicaSolid": "#111219", "Card": "#1E1F26", "CardHover": "#292A30", "DialogSurface": "#1E1F26", "RadarBg": "#181920", "AccentSubtle": "#313451", "Highlight": "#313451", "Text": "#F0F1F6", "Text2": "#B8BBC7", "Text3": "#8A8EA0", "Border": "#2D2E35", "BorderStrong": "#44454C", "Frame": "#2D2E35", "Success": "#4ADE80", "SuccessBg": "#253E34", "Error": "#FF6B7A" } },
+  "shape": {
+    "card": { "radius": 10, "border": 1, "borderColor": "@Border" },
+    "plate": { "radius": 10 },
+    "button": { "radius": 8 },
+    "input": { "radius": 8 },
+    "popup": { "radius": 10, "border": 1, "borderColor": "@Border" }
+  },
+  "radar": { "shape": "circle", "line": "solid", "rings": 3, "color": "@Accent", "opacity": 0.35 },
+  "text": { "font": "Segoe UI" }
+}
