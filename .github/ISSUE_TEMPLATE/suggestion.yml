@@ -1,0 +1,15 @@
+name: Suggestion
+description: An idea for the button, the panel or the theme
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what for?
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: WinRust style, display scale and Wi-Fi card
+      placeholder: dock, 125 %, MediaTek MT7920

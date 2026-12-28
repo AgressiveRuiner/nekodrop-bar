@@ -16,6 +16,7 @@ pub const CHECK: &str = "\u{E73E}";
 pub enum Font {
     Text,
     Semi,
+    Title,
     Tiny,
     SmallIcon,
 }
@@ -120,6 +121,7 @@ impl Canvas<'_> {
         let (face, size, weight) = match font {
             Font::Text => (ui, 13, 400),
             Font::Semi => (semi, 13, 600),
+            Font::Title => (semi, 16, 600),
             Font::Tiny => (ui, 11, 400),
             Font::SmallIcon => (icon_face(), 11, 400),
         };

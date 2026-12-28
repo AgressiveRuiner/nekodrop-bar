@@ -96,6 +96,16 @@ impl Theme {
         Self::build(&read("style.txt"), &read("colors.txt"))
     }
 
+    /// A track under a progress bar.
+    pub fn track(&self) -> u32 {
+        mix(self.card, self.text, 0.12)
+    }
+
+    /// The halo WinRust draws around what is under the pointer.
+    pub fn halo(&self) -> u32 {
+        mix(mix(self.bg, self.text, 0.06), self.text, 0.14)
+    }
+
     /// The same look as a nekodrop theme pack (`.nekotheme`, schema 3).
     pub fn nekotheme(&self) -> String {
         let hex = |c: u32| format!("#{c:06X}");

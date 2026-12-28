@@ -6,6 +6,7 @@ mod bar;
 mod canvas;
 mod menu;
 mod neko;
+mod panel;
 mod session;
 mod theme;
 

@@ -1,4 +1,4 @@
-//! "AirDrop for 10 minutes". In its on-demand mode nekodrop takes the Wi-Fi card whenever any iPhone nearby
+//! "AirDrop for 5 minutes". In its on-demand mode nekodrop takes the Wi-Fi card whenever any iPhone nearby
 //! opens AirDrop, which in a busy place means losing Wi-Fi at random. So AirDrop stays off in nekodrop and is
 //! switched on for a while only. The end time is kept in a file: it is removed only after nekodrop's service
 //! has confirmed that AirDrop is off, so a crash or a restart cannot leave it on for good once we run again.
@@ -21,7 +21,13 @@ use windows::Win32::System::Threading::{
 
 /// The control pipe of nekodrop's service: one JSON object per line.
 const PIPE: &str = r"\\.\pipe\nekodrop";
-const MINUTES: u64 = 10;
+
+/// Debug builds can talk to a stand-in instead of the real service.
+fn pipe_name() -> String {
+    let test = cfg!(debug_assertions).then(|| std::env::var("NEKODROP_BAR_PIPE").ok()).flatten();
+    test.unwrap_or_else(|| PIPE.into())
+}
+const MINUTES: u64 = 5;
 /// Moving more than this between two looks means a file is on its way.
 const BUSY_BYTES: u64 = 256 * 1024;
 /// A transfer counts as over after this long without data.
@@ -35,36 +41,67 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-fn length() -> u64 {
+/// How long a session lasts, in seconds.
+pub fn length() -> u64 {
     // Debug builds can shorten the session for a test.
     let test = cfg!(debug_assertions).then(|| std::env::var("NEKODROP_BAR_SECONDS").ok()?.parse().ok()).flatten();
     test.unwrap_or(MINUTES * 60)
 }
 
-/// The networking mode in a state line of the service.
-fn mode_of(line: &str) -> Option<&str> {
+/// What the service says about AirDrop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(usize)]
+pub enum Service {
+    Missing,
+    Off,
+    /// Off, but the card is not back with Windows yet.
+    Returning,
+    /// On by the user's choice in nekodrop.
+    OwnMode,
+}
+
+impl From<usize> for Service {
+    fn from(value: usize) -> Self {
+        [Self::Missing, Self::Off, Self::Returning, Self::OwnMode].get(value).copied().unwrap_or(Self::Missing)
+    }
+}
+
+impl Service {
+    fn of(state: Option<&(String, bool)>) -> Self {
+        match state {
+            None => Self::Missing,
+            Some((mode, _)) if mode != "off" => Self::OwnMode,
+            Some((_, true)) => Self::Returning,
+            Some(_) => Self::Off,
+        }
+    }
+}
+
+/// The networking mode in a state line of the service, and whether the radio still runs.
+fn state_of(line: &str) -> Option<(String, bool)> {
     let value = |key: &str| line.split_once(&format!("\"{key}\":\""))?.1.split('"').next();
-    (value("event") == Some("state")).then(|| value("mode")).flatten()
+    let mode = (value("event") == Some("state")).then(|| value("mode")).flatten()?;
+    Some((mode.to_owned(), value("radio").is_some_and(|r| r != "off" && r != "error")))
 }
 
 /// Sends `command` and waits until the service reports `want`, or any mode for `None`.
-fn ask(command: Option<&str>, want: Option<&'static str>, patience: Duration) -> Option<String> {
+fn ask(command: Option<&str>, want: Option<&'static str>, patience: Duration) -> Option<(String, bool)> {
     let text = format!("{}{{\"do\":\"status\"}}\n", command.map(|c| format!("{c}\n")).unwrap_or_default());
     let (tx, rx) = mpsc::channel();
     // Reading a pipe blocks, so it happens on a thread of its own.
     std::thread::spawn(move || {
         const SECURITY_IDENTIFICATION: u32 = 0x0001_0000;
         let mut options = OpenOptions::new();
-        let pipe = options.read(true).write(true).security_qos_flags(SECURITY_IDENTIFICATION).open(PIPE);
+        let pipe = options.read(true).write(true).security_qos_flags(SECURITY_IDENTIFICATION).open(pipe_name());
         let Ok(mut pipe) = pipe else { return };
         if pipe.write_all(text.as_bytes()).is_err() {
             return;
         }
         for line in BufReader::new(pipe).lines().map_while(Result::ok) {
-            if let Some(mode) = mode_of(&line)
-                && want.is_none_or(|w| w == mode)
+            if let Some(state) = state_of(&line)
+                && want.is_none_or(|w| w == state.0)
             {
-                let _ = tx.send(mode.to_owned());
+                let _ = tx.send(state);
                 return;
             }
         }
@@ -76,9 +113,14 @@ fn switch(mode: &'static str, patience: Duration) -> bool {
     ask(Some(&format!("{{\"do\":\"mode\",\"mode\":\"{mode}\"}}")), Some(mode), patience).is_some()
 }
 
-/// nekodrop's networking mode, or `None` when its service does not answer.
-pub fn mode() -> Option<String> {
-    ask(None, None, Duration::from_millis(600))
+pub fn service() -> Service {
+    Service::of(ask(None, None, Duration::from_millis(800)).as_ref())
+}
+
+/// Seconds left of the running session. Zero while it waits for a transfer to end.
+pub fn seconds_left() -> Option<u64> {
+    let text = std::fs::read_to_string(file()).ok()?;
+    Some(text.trim().parse::<u64>().unwrap_or(0).saturating_sub(now()).min(length()))
 }
 
 /// Bytes read and written so far by the nekodrop processes of this user.
@@ -143,9 +185,8 @@ impl Session {
         self.until = text.map(|t| t.trim().parse().unwrap_or(0).min(now() + length()));
     }
 
-    /// Minutes left, rounded up; `None` without a session.
-    pub fn minutes_left(&self) -> Option<u64> {
-        self.until.map(|u| u.saturating_sub(now()).div_ceil(60))
+    pub fn active(&self) -> bool {
+        self.until.is_some()
     }
 
     /// Call every few seconds.
@@ -169,7 +210,7 @@ impl Session {
 /// Switches AirDrop on for a while and opens nekodrop, which has to run to receive.
 pub fn begin() -> bool {
     // Another mode is the user's own choice: leave it alone.
-    if mode().as_deref() != Some("off") {
+    if !matches!(service(), Service::Off | Service::Returning) {
         return false;
     }
     let path = file();
@@ -223,10 +264,14 @@ mod tests {
     #[test]
     fn reads_the_mode_from_state_lines_only() {
         let state = r#"{"event":"state","radio":"off","mode":"ondemand","modeChanging":false,"effectiveMode":"off"}"#;
-        assert_eq!(mode_of(state), Some("ondemand"));
-        assert_eq!(mode_of(r#"{"mode":"off","event":"state"}"#), Some("off"));
-        assert_eq!(mode_of(r#"{"event":"log","mode":"off"}"#), None);
-        assert_eq!(mode_of("garbage"), None);
+        assert_eq!(state_of(state), Some(("ondemand".into(), false)));
+        assert_eq!(state_of(r#"{"event":"log","mode":"off"}"#), None);
+        assert_eq!(state_of("garbage"), None);
+        let service = |line: &str| Service::of(state_of(line).as_ref());
+        assert_eq!(service(state), Service::OwnMode);
+        assert_eq!(service(r#"{"event":"state","radio":"stopping","mode":"off"}"#), Service::Returning);
+        assert_eq!(service(r#"{"mode":"off","radio":"off","event":"state"}"#), Service::Off);
+        assert_eq!(service(""), Service::Missing);
     }
 
     #[test]
