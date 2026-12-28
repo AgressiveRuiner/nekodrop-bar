@@ -526,16 +526,16 @@ fn open_menu() {
     let Some((hwnd, at, face)) = with(|b| Some((b.hwnd, b.at?, b.face?))).flatten() else { return };
     let mut items = Vec::new();
     if face.installed {
-        items.push(Item::action(Command::Open, tr("Open nekodrop", "Открыть nekodrop"), false));
-        items.push(Item::action(Command::Send, tr("Send files…", "Отправить файлы…"), false));
-        items.push(Item::action(Command::Theme, tr("Match the bar's style…", "Оформить как панель…"), false));
+        items.push(Item::action(Command::Open, tr("Open nekodrop", "Открыть nekodrop", "Deschide nekodrop", "打开 nekodrop"), false));
+        items.push(Item::action(Command::Send, tr("Send files…", "Отправить файлы…", "Trimite fișiere…", "发送文件…"), false));
+        items.push(Item::action(Command::Theme, tr("Match the bar's style…", "Оформить как панель…", "Stil ca al barei…", "匹配任务栏风格…"), false));
     } else {
-        items.push(Item::Caption(tr("nekodrop is not installed", "nekodrop не установлен").into()));
-        items.push(Item::action(Command::Open, tr("Official download page", "Официальная страница загрузки"), false));
+        items.push(Item::Caption(tr("nekodrop is not installed", "nekodrop не установлен", "nekodrop nu este instalat", "未安装 nekodrop").into()));
+        items.push(Item::action(Command::Open, tr("Official download page", "Официальная страница загрузки", "Pagina oficială de descărcare", "官方下载页面"), false));
     }
     items.push(Item::Line);
-    items.push(Item::action(Command::Autostart, tr("Start with Windows", "Запускать с Windows"), autostart::enabled()));
-    items.push(Item::action(Command::Quit, tr("Remove from the bar", "Убрать с панели"), false));
+    items.push(Item::action(Command::Autostart, tr("Start with Windows", "Запускать с Windows", "Pornește cu Windows", "随 Windows 启动"), autostart::enabled()));
+    items.push(Item::action(Command::Quit, tr("Remove from the bar", "Убрать с панели", "Elimină de pe bară", "从任务栏移除"), false));
     let dpi = face.dpi;
     let x = (at.left + at.right - scale(MENU_W, dpi)) / 2;
     // `at.y` below the screen makes the menu open upwards, clear of the bar.

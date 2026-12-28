@@ -61,9 +61,9 @@ impl View {
     /// The main button: its text and what it does.
     fn button(self) -> Option<(&'static str, Command)> {
         match self {
-            Self::NotInstalled => Some((tr("Official download page", "Официальная страница загрузки"), Command::Open)),
-            Self::Off => Some((tr("Turn on for 5 minutes", "Включить на 5 минут"), Command::AirDropOn)),
-            Self::On(_) => Some((tr("Turn off now", "Выключить сейчас"), Command::AirDropOff)),
+            Self::NotInstalled => Some((tr("Official download page", "Официальная страница загрузки", "Pagina oficială de descărcare", "官方下载页面"), Command::Open)),
+            Self::Off => Some((tr("Turn on for 5 minutes", "Включить на 5 минут", "Pornește pentru 5 minute", "开启 5 分钟"), Command::AirDropOn)),
+            Self::On(_) => Some((tr("Turn off now", "Выключить сейчас", "Oprește acum", "立即关闭"), Command::AirDropOff)),
             _ => None,
         }
     }
@@ -179,19 +179,19 @@ impl Panel {
         c.text(rect(PAD, 12, 160, 36), "AirDrop", Font::Title, t.text, DT_LEFT);
         let state = match view {
             View::On(left) => clock(left),
-            View::Off | View::Returning => tr("Off", "Выключен").into(),
+            View::Off | View::Returning => tr("Off", "Выключен", "Oprit", "已关闭").into(),
             _ => String::new(),
         };
         c.text(rect(150, 12, W - PAD, 36), &state, Font::Semi, if on { t.accent } else { t.dim }, DT_RIGHT);
 
         let line = match view {
             View::Asking => "",
-            View::NotInstalled => tr("nekodrop is not installed", "nekodrop не установлен"),
-            View::NoService => tr("nekodrop's service is not running", "Служба nekodrop не запущена"),
-            View::OwnMode => tr("Turned on in nekodrop's settings", "Включён в настройках nekodrop"),
-            View::Off => tr("Exchange files with an iPhone or a Mac", "Обмен файлами с iPhone и Mac"),
-            View::On(_) => tr("On. Choose this PC on the iPhone", "Включён. Выберите этот ПК на iPhone"),
-            View::Returning => tr("Giving Wi-Fi back to Windows…", "Возвращаю Wi-Fi…"),
+            View::NotInstalled => tr("nekodrop is not installed", "nekodrop не установлен", "nekodrop nu este instalat", "未安装 nekodrop"),
+            View::NoService => tr("nekodrop's service is not running", "Служба nekodrop не запущена", "Serviciul nekodrop nu rulează", "nekodrop 服务未运行"),
+            View::OwnMode => tr("Turned on in nekodrop's settings", "Включён в настройках nekodrop", "Pornit în setările nekodrop", "已在 nekodrop 设置中开启"),
+            View::Off => tr("Exchange files with an iPhone or a Mac", "Обмен файлами с iPhone и Mac", "Schimb de fișiere cu iPhone și Mac", "与 iPhone 或 Mac 互传文件"),
+            View::On(_) => tr("On. Choose this PC on the iPhone", "Включён. Выберите этот ПК на iPhone", "Pornit. Alegeți acest PC pe iPhone", "已开启，请在 iPhone 上选择此电脑"),
+            View::Returning => tr("Giving Wi-Fi back to Windows…", "Возвращаю Wi-Fi…", "Se readuce Wi-Fi…", "正在将 Wi-Fi 交还给 Windows…"),
         };
         c.text(rect(PAD, 36, W - PAD, 56), line, Font::Text, t.dim, DT_LEFT);
         if let View::On(left) = view {
@@ -212,12 +212,12 @@ impl Panel {
         }
         let hints = match view {
             View::Off => [
-                tr("Wi-Fi may drop during this time", "Wi-Fi на это время может пропасть"),
-                tr("and comes back by itself", "и потом включится сам"),
+                tr("Wi-Fi may drop during this time", "Wi-Fi на это время может пропасть", "Wi-Fi se poate întrerupe în acest timp", "在此期间 Wi-Fi 可能会断开"),
+                tr("and comes back by itself", "и потом включится сам", "și revine singur", "之后会自动恢复"),
             ],
             View::On(_) => [
-                tr("Then Wi-Fi comes back by itself.", "Потом Wi-Fi включится сам."),
-                tr("A running transfer is not cut off.", "Начатая передача не оборвётся."),
+                tr("Then Wi-Fi comes back by itself.", "Потом Wi-Fi включится сам.", "Apoi Wi-Fi revine singur.", "之后 Wi-Fi 会自动恢复。"),
+                tr("A running transfer is not cut off.", "Начатая передача не оборвётся.", "Un transfer început nu se întrerupe.", "正在进行的传输不会中断。"),
             ],
             _ => ["", ""],
         };
@@ -227,8 +227,8 @@ impl Panel {
         if self.installed {
             c.fill(rect(PAD, 159, W - PAD, 160), mix(t.card, t.text, 0.12), 0);
             for (row, label, command) in [
-                (OPEN, tr("Open nekodrop", "Открыть nekodrop"), Command::Open),
-                (SEND, tr("Send files…", "Отправить файлы…"), Command::Send),
+                (OPEN, tr("Open nekodrop", "Открыть nekodrop", "Deschide nekodrop", "打开 nekodrop"), Command::Open),
+                (SEND, tr("Send files…", "Отправить файлы…", "Trimite fișiere…", "发送文件…"), Command::Send),
             ] {
                 if self.hover == Some(command) {
                     c.fill(row, mix(t.card, t.text, 0.08), 12);

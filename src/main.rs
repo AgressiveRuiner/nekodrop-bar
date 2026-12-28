@@ -42,9 +42,20 @@ pub fn execute(command: Command) {
     }
 }
 
-/// `en` or `ru`, by the Windows display language as WinRust does it.
-pub fn tr(en: &'static str, ru: &'static str) -> &'static str {
-    if unsafe { GetUserDefaultUILanguage() } & 0x3FF == 0x19 { ru } else { en }
+/// Picks the text for the Windows display language, English for any other one.
+pub fn tr(en: &'static str, ru: &'static str, ro: &'static str, zh: &'static str) -> &'static str {
+    [en, ru, ro, zh][language(unsafe { GetUserDefaultUILanguage() })]
+}
+
+/// The position of a Windows language among the arguments of `tr`.
+fn language(id: u16) -> usize {
+    // The lower ten bits are the language without the country.
+    match id & 0x3FF {
+        0x19 => 1,
+        0x18 => 2,
+        0x04 => 3,
+        _ => 0,
+    }
 }
 
 fn main() {
@@ -85,5 +96,17 @@ fn main() {
                 unsafe { MessageBoxW(None, &windows::core::HSTRING::from(e.message()), w!("nekodrop-bar"), MB_ICONERROR) };
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::language;
+
+    #[test]
+    fn follows_the_windows_language() {
+        // en-US, uk-UA, ru-RU, ro-RO, ro-MD, zh-CN, zh-TW
+        let found = [0x0409, 0x0422, 0x0419, 0x0418, 0x0818, 0x0804, 0x0404].map(language);
+        assert_eq!(found, [0, 0, 1, 2, 2, 3, 3]);
     }
 }

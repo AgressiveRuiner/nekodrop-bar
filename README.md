@@ -1,5 +1,7 @@
 # nekodrop-bar
 
+**English** · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Română](README.ro.md)
+
 A [nekodrop](https://github.com/zheznanohana/nekodrop) button for the [WinRust](https://github.com/HuhDept/WinRust) taskbar, in the gap between the status icons and the clock, plus a nekodrop theme in the colours of your bar.
 
 ![The button on the bar: nekodrop running, not running, and under the pointer](docs/button.png)
@@ -11,6 +13,7 @@ A [nekodrop](https://github.com/zheznanohana/nekodrop) button for the [WinRust](
 - **Its own halo.** The cat lights up like the rest of the bar, and the halos of the clock and the status icons end neatly before it.
 - **One look.** The colours come from the active WinRust style, custom colours included. *Match the bar's style…* offers nekodrop a theme built from the same palette; nekodrop asks before installing it.
 - **AirDrop for 5 minutes.** Keep AirDrop off in nekodrop and switch it on from the panel only when you need it. It switches itself off again, but not in the middle of a transfer.
+- **Four languages.** English, Chinese, Russian and Romanian, following the Windows display language.
 - **Stays out of the way.** It never takes the focus, and slides and hides together with the bar. No WinRust or nekodrop file is changed, and no administrator rights are needed.
 
 This is an unofficial add-on, not affiliated with or endorsed by nekodrop or WinRust. It contains neither of them. Get nekodrop only from its [official releases](https://github.com/zheznanohana/nekodrop/releases): without it, the button opens that page.
@@ -63,7 +66,7 @@ Suggestions are welcome: [open one](https://github.com/AgressiveRuiner/nekodrop-
 
 ## Credits
 
-- **Leveler**, another project of mine (not published yet): the popup menu, the drawing helpers, the WinRust palette reader and the Task Scheduler autostart were taken from it and adapted.
+- **[Leveler](https://github.com/AgressiveRuiner/leveler)**, another project of mine: the popup menu, the drawing helpers, the WinRust palette reader and the Task Scheduler autostart were taken from it and adapted.
 - **[WinRust](https://github.com/HuhDept/WinRust)** (MIT OR Apache-2.0): the style palettes and the clock layout rule.
 - **[nekodrop](https://github.com/zheznanohana/nekodrop)** by zheznanohana and contributors (GPL-2.0): the app this button opens. No code or artwork of it is used here; the cat is drawn from scratch.
 
