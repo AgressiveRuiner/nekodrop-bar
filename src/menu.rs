@@ -122,7 +122,7 @@ pub fn open(owner: HWND, items: Vec<Item>, width: i32, at: POINT, above: i32, dp
         };
         let round = DWMWCP_ROUND;
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const round).cast(), 4);
-        MENU.set(Some(Menu { hwnd, owner, items, width, dpi, theme, current: None, by_key: false }));
+        MENU.set(Some(Menu { hwnd, owner, items, width, dpi, theme: theme.window(), current: None, by_key: false }));
         let _ = ShowWindow(hwnd, SW_SHOW);
         let _ = SetForegroundWindow(hwnd);
         let _ = UpdateWindow(hwnd);
@@ -162,7 +162,7 @@ impl Menu {
 
     fn draw(&self, c: &Canvas) {
         let t = c.theme;
-        let (toward, amount) = if t.light { (t.dim, 0.3) } else { (t.text, 0.12) };
+        let (toward, amount) = if t.light { (t.dim, 0.3) } else { (t.text, 0.16) };
         c.panel(rect(0, 0, self.width, height(&self.items)), t.card, mix(t.card, toward, amount), 16);
         let mut top = PAD;
         for (i, item) in self.items.iter().enumerate() {

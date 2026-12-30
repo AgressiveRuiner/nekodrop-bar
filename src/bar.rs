@@ -51,7 +51,7 @@ const MOVING_MS: u32 = 15;
 /// The halos beside the cat fade out: keep them cut off a little longer.
 const FADE: Duration = Duration::from_millis(500);
 const SLOW: Duration = Duration::from_secs(2);
-const MENU_W: i32 = 236;
+const MENU_W: i32 = 276;
 
 #[derive(Clone, Copy, PartialEq)]
 struct Face {

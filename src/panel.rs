@@ -118,7 +118,7 @@ pub fn open(middle: i32, bottom: i32, right: i32, dpi: u32, theme: Theme) {
         let round = DWMWCP_ROUND;
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const round).cast(), 4);
         let installed = neko::exe().is_some();
-        PANEL.set(Some(Panel { hwnd, dpi, theme, installed, service: None, hover: None }));
+        PANEL.set(Some(Panel { hwnd, dpi, theme: theme.window(), installed, service: None, hover: None }));
         ask(hwnd);
         SetTimer(Some(hwnd), 1, 500, None);
         let _ = ShowWindow(hwnd, SW_SHOW);
@@ -173,7 +173,7 @@ impl Panel {
         let t = c.theme;
         let view = self.view();
         let on = matches!(view, View::On(_));
-        let (toward, amount) = if t.light { (t.dim, 0.3) } else { (t.text, 0.12) };
+        let (toward, amount) = if t.light { (t.dim, 0.3) } else { (t.text, 0.16) };
         c.panel(rect(0, 0, W, H), t.card, mix(t.card, toward, amount), 16);
 
         c.text(rect(PAD, 12, 160, 36), "AirDrop", Font::Title, t.text, DT_LEFT);
@@ -221,8 +221,8 @@ impl Panel {
             ],
             _ => ["", ""],
         };
-        c.text(rect(PAD, 118, W - PAD, 134), hints[0], Font::Tiny, t.dim, DT_CENTER);
-        c.text(rect(PAD, 133, W - PAD, 149), hints[1], Font::Tiny, t.dim, DT_CENTER);
+        c.text(rect(8, 116, W - 8, 134), hints[0], Font::Tiny, t.dim, DT_CENTER);
+        c.text(rect(8, 134, W - 8, 152), hints[1], Font::Tiny, t.dim, DT_CENTER);
 
         if self.installed {
             c.fill(rect(PAD, 159, W - PAD, 160), mix(t.card, t.text, 0.12), 0);

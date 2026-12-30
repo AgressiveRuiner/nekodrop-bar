@@ -23,6 +23,19 @@ fn luma(color: u32) -> f64 {
     0.299 * part(16) + 0.587 * part(8) + 0.114 * part(0)
 }
 
+/// WCAG contrast of two colours, from 1 to 21.
+fn contrast(a: u32, b: u32) -> f64 {
+    let bright = |c: u32| {
+        let part = |shift: u32| {
+            let v = f64::from((c >> shift) & 0xFF) / 255.0;
+            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * part(16) + 0.7152 * part(8) + 0.0722 * part(0) + 0.05
+    };
+    let (a, b) = (bright(a), bright(b));
+    a.max(b) / a.min(b)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Theme {
     pub bg: u32,
@@ -94,6 +107,13 @@ impl Theme {
         let dir = PathBuf::from(std::env::var_os("ProgramData").unwrap_or_default()).join("WinRust");
         let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_default();
         Self::build(&read("style.txt"), &read("colors.txt"))
+    }
+
+    /// The same colours with more contrast, for windows with text: the panel and the menu.
+    pub fn window(self) -> Self {
+        let card = if self.light { self.card } else { mix(self.bg, self.text, 0.09) };
+        let dim = (0..=10).map(|i| mix(self.dim, self.text, f64::from(i) / 10.0));
+        Self { card, dim: { dim }.find(|c| contrast(*c, card) >= 7.0).unwrap_or(self.text), ..self }
     }
 
     /// A track under a progress bar.
@@ -183,6 +203,8 @@ mod tests {
             let pack = t.nekotheme();
             assert_eq!(pack.matches('{').count(), pack.matches('}').count(), "{name}");
             assert!((luma(t.text) - luma(t.card)).abs() > 100.0, "{name}");
+            let w = t.window();
+            assert!(w.dim == w.text || contrast(w.dim, w.card) >= 7.0, "{name}");
         }
     }
 }

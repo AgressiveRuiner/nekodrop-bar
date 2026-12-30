@@ -119,10 +119,10 @@ impl Canvas<'_> {
         let ui = w!("Segoe UI");
         let semi = w!("Segoe UI Semibold");
         let (face, size, weight) = match font {
-            Font::Text => (ui, 13, 400),
-            Font::Semi => (semi, 13, 600),
+            Font::Text => (ui, 14, 400),
+            Font::Semi => (semi, 14, 600),
             Font::Title => (semi, 16, 600),
-            Font::Tiny => (ui, 11, 400),
+            Font::Tiny => (ui, 13, 400),
             Font::SmallIcon => (icon_face(), 11, 400),
         };
         unsafe {
